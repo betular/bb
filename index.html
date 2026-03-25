@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Elektrik Alan AR - Profesyonel Simülasyon</title>
+    <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+  </head>
+
+  <body style="margin: 0; overflow: hidden;">
+    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;" vr-mode-ui="enabled: false">
+      
+      <a-marker preset="hiro">
+        
+        <a-entity id="physics-model" position="0 0.2 0">
+          
+          <a-sphere radius="0.06" color="#FF0000" material="emissive: #550000"></a-sphere>
+
+          <a-entity id="field-lines"></a-entity>
+
+        </a-entity>
+      </a-marker>
+
+      <a-entity camera></a-entity>
+    </a-scene>
+
+    <script>
+      window.onload = () => {
+        const container = document.querySelector('#field-lines');
+        const rayCount = 14; // Daha sık ve profesyonel görünüm için
+        const fieldLength = 0.5; // Çizgi uzunluğu
+
+        // Küresel koordinatlarda okları dağıt
+        for (let i = 0; i < rayCount; i++) {
+          let phi = Math.acos(-1 + (2 * i) / rayCount);
+          let theta = Math.sqrt(rayCount * Math.PI) * phi;
+
+          let x = Math.sin(phi) * Math.cos(theta);
+          let y = Math.sin(phi) * Math.sin(theta);
+          let z = Math.cos(phi);
+
+          let dir = new THREE.Vector3(x, y, z).normalize();
+
+          // 1. İnce Alan Çizgisi
+          let line = document.createElement('a-cylinder');
+          line.setAttribute('radius', '0.002'); // Çok ince, profesyonel çizgi
+          line.setAttribute('height', fieldLength);
+          line.setAttribute('color', '#FFD700');
+          line.setAttribute('position', {
+            x: dir.x * (fieldLength / 2), 
+            y: dir.y * (fieldLength / 2), 
+            z: dir.z * (fieldLength / 2)
+          });
+
+          // 2. Zarif Ok Ucu
+          let arrow = document.createElement('a-cone');
+          arrow.setAttribute('radius-bottom', '0.01');
+          arrow.setAttribute('radius-top', '0');
+          arrow.setAttribute('height', '0.04');
+          arrow.setAttribute('color', '#FFD700');
+          arrow.setAttribute('position', {
+            x: dir.x * fieldLength, 
+            y: dir.y * fieldLength, 
+            z: dir.z * fieldLength
+          });
+
+          // Yönlendirme (Dışarı bakacak şekilde)
+          let lookAtPos = dir.clone().multiplyScalar(2);
+          
+          [line, arrow].forEach(el => {
+            el.addEventListener('loaded', () => {
+              el.object3D.lookAt(lookAtPos);
+              if (el.tagName === 'A-CYLINDER') el.object3D.rotateX(Math.PI / 2);
+              if (el.tagName === 'A-CONE') el.object3D.rotateX(Math.PI / 2);
+            });
+            container.appendChild(el);
+          });
+        }
+      };
+    </script>
+  </body>
+</html>
